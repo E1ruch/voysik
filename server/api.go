@@ -51,6 +51,7 @@ func (s *apiServer) routes() http.Handler {
 	}
 	if s.accounts != nil {
 		s.accounts.register(mux)
+		communityServer{store: s.accounts.store, tokens: s.tokens}.register(mux, s.accounts)
 	}
 	return mux
 }
@@ -96,14 +97,18 @@ func (s *apiServer) join(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := s.tokens.issue(selectedRoom.ID, "guest-"+rand.Text(), request.DisplayName, time.Now())
+	writeVoiceJoin(w, s.tokens, selectedRoom, "guest-"+rand.Text(), request.DisplayName)
+}
+
+func writeVoiceJoin(w http.ResponseWriter, issuer tokenIssuer, selectedRoom room, identity, displayName string) {
+	token, err := issuer.issue(selectedRoom.ID, identity, displayName, time.Now())
 	if err != nil {
 		slog.Error("sign voice token", "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "token_unavailable"})
 		return
 	}
 	writeJSON(w, http.StatusOK, joinResponse{
-		Room: selectedRoom, LiveKitURL: s.tokens.url, AccessToken: token,
+		Room: selectedRoom, LiveKitURL: issuer.url, AccessToken: token,
 	})
 }
 

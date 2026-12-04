@@ -47,28 +47,34 @@ func (s *accountServer) register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/account/register", s.passwordAccess)
 	mux.HandleFunc("POST /v1/account/refresh", s.refresh)
 	mux.HandleFunc("POST /v1/account/sign-out", s.signOut)
-	mux.HandleFunc("GET /v1/me", s.me)
-	mux.HandleFunc("PATCH /v1/me", s.me)
+	mux.HandleFunc("GET /v1/me", s.withProfile("profile_unavailable", s.me))
+	mux.HandleFunc("PATCH /v1/me", s.withProfile("profile_unavailable", s.me))
 }
 
-func (s *accountServer) me(w http.ResponseWriter, r *http.Request) {
-	header := strings.Fields(r.Header.Get("Authorization"))
-	if len(header) != 2 || !strings.EqualFold(header[0], "Bearer") || !validSessionToken(header[1]) {
-		denyAccount(w)
-		return
+func (s *accountServer) withProfile(unavailable string, handle func(context.Context, http.ResponseWriter, *http.Request, playerProfile)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		header := strings.Fields(r.Header.Get("Authorization"))
+		if len(header) != 2 || !strings.EqualFold(header[0], "Bearer") || !validSessionToken(header[1]) {
+			denyAccount(w)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		profile, err := s.store.profileForAccess(ctx, header[1])
+		switch {
+		case errors.Is(err, errSessionExpired):
+			denyAccount(w)
+		case err != nil:
+			slog.Error("load account session", "error", err)
+			writeError(w, http.StatusServiceUnavailable, unavailable)
+		default:
+			handle(ctx, w, r, profile)
+		}
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-	defer cancel()
-	profile, err := s.store.profileForAccess(ctx, header[1])
-	if errors.Is(err, errSessionExpired) {
-		denyAccount(w)
-		return
-	}
-	if err != nil {
-		slog.Error("load account session", "error", err)
-		writeError(w, http.StatusServiceUnavailable, "profile_unavailable")
-		return
-	}
+}
+
+func (s *accountServer) me(ctx context.Context, w http.ResponseWriter, r *http.Request, profile playerProfile) {
+	var err error
 	if r.Method == http.MethodPatch {
 		var patch profilePatch
 		if !decodeBody(w, r, &patch) || !patch.normalize() {
