@@ -1,7 +1,9 @@
 #include "account_panel.h"
 #include "account_session.h"
+#include "community_session.h"
 #include "main_window.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QHostAddress>
@@ -63,12 +65,40 @@ int main(int argc, char **argv) {
     }
 
     AccountSession account(apiUrl);
+    CommunitySession communities(account, session);
     QObject::connect(&account, &AccountSession::signedOut, &session, &RoomSession::leave);
-    QTabWidget window;
-    window.setWindowTitle(QStringLiteral("Voysik"));
-    window.resize(520, 360);
-    window.addTab(new AccountPanel(account), QApplication::translate("Main", "Мой профиль"));
-    window.addTab(new MainWindow(session), QApplication::translate("Main", "Тест голоса"));
+    QTabWidget tools;
+    tools.setWindowFlag(Qt::Tool);
+    tools.setWindowTitle(QStringLiteral("Voysik"));
+    tools.resize(580, 360);
+    tools.addTab(new AccountPanel(account), QApplication::translate("Main", "Мой профиль"));
+    tools.addTab(new MainWindow(session), QApplication::translate("Main", "Тест голоса"));
+    const auto showTools = [&tools](int tab) {
+        tools.setCurrentIndex(tab);
+        tools.show();
+        tools.raise();
+        tools.activateWindow();
+    };
+    QAction openProfile;
+    QAction openVoiceTest;
+    QObject::connect(&openProfile, &QAction::triggered, &tools, [showTools] { showTools(0); });
+    QObject::connect(&openVoiceTest, &QAction::triggered, &tools, [showTools] { showTools(1); });
+
+    QQmlApplicationEngine workspaceEngine;
+    workspaceEngine.setInitialProperties({
+        {QStringLiteral("communities"), QVariant::fromValue(&communities)},
+        {QStringLiteral("openProfile"), QVariant::fromValue(&openProfile)},
+        {QStringLiteral("openVoiceTest"), QVariant::fromValue(&openVoiceTest)},
+    });
+    workspaceEngine.loadFromModule(QStringLiteral("Voysik.UI"), QStringLiteral("CommunitiesWindow"));
+    if (workspaceEngine.rootObjects().isEmpty()) {
+        std::fputs("Could not load the Voysik communities window.\n", stderr);
+        return 1;
+    }
+    auto *workspace = qobject_cast<QQuickWindow *>(workspaceEngine.rootObjects().constFirst());
+    if (!workspace) {
+        return 1;
+    }
 
     QQmlApplicationEngine loginEngine;
     loginEngine.setInitialProperties({{QStringLiteral("account"), QVariant::fromValue(&account)}});
@@ -81,17 +111,18 @@ int main(int argc, char **argv) {
     if (!login) {
         return 1;
     }
-    QObject::connect(&account, &AccountSession::authenticatedChanged, &app, [&window, login](bool authenticated) {
+    QObject::connect(&account, &AccountSession::authenticatedChanged, &app, [&tools, workspace, login](bool authenticated) {
         if (authenticated) {
-            window.show();
-            window.raise();
-            window.activateWindow();
+            workspace->show();
+            workspace->raise();
+            workspace->requestActivate();
             login->hide();
         } else {
             login->show();
             login->raise();
             login->requestActivate();
-            window.hide();
+            tools.hide();
+            workspace->hide();
         }
     });
     login->show();

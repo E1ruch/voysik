@@ -1,7 +1,9 @@
 #pragma once
 
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QQueue>
 #include <QUrl>
 
 #include <functional>
@@ -13,6 +15,8 @@ class AccountSession final : public QObject {
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
 
 public:
+    using Response = std::function<void(int, const QJsonDocument &)>;
+
     explicit AccountSession(QUrl apiUrl);
 
     bool busy() const { return busy_; }
@@ -25,6 +29,7 @@ public:
     void signOut();
     void loadProfile();
     void saveProfile(const QString &name, const QString &handle, const QString &bio, qint64 version);
+    void requestAuthenticated(const QByteArray &method, const QString &path, const QJsonObject &body, Response respond);
 
 signals:
     void busyChanged(bool busy);
@@ -35,12 +40,22 @@ signals:
     void statusChanged(const QString &message);
 
 private:
-    using Response = std::function<void(int, QJsonObject)>;
+    struct AuthenticatedRequest {
+        QByteArray method;
+        QString path;
+        QJsonObject body;
+        Response respond;
+    };
 
     void passwordAccess(const QString &email, const QString &password, bool registration);
-    void refresh(std::function<void()> resume);
+    void refresh(std::function<void(bool)> resume);
+    void revoke(const QByteArray &token, Response respond);
     bool acceptTokens(const QJsonObject &data);
-    void profileRequest(QJsonObject changes, bool canRefresh = true);
+    void readProfile(int status, const QJsonObject &profile, bool saving);
+    void startAuthenticatedRequest();
+    void sendAuthenticatedRequest(bool canRefresh);
+    void refreshAuthenticatedRequest();
+    void finishAuthenticatedRequest(int status, const QJsonDocument &data);
     void request(const QByteArray &method, const QString &path, const QJsonObject &body,
         const QByteArray &bearer, Response respond);
     void setStatus(QString message);
@@ -52,9 +67,12 @@ private:
     QNetworkAccessManager network_;
     QByteArray accessToken_;
     QByteArray refreshToken_;
+    QQueue<AuthenticatedRequest> authenticatedRequests_;
     QString credentialKey_;
     QString status_;
     qint64 accessExpiry_ = 0;
+    quint64 generation_ = 0;
+    bool authenticatedRequestActive_ = false;
     bool busy_ = false;
     bool registrationOpen_ = false;
     bool authenticated_ = false;

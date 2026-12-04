@@ -94,7 +94,7 @@ void MainWindow::updateState(RoomSession::State state, const QString &detail) {
         status_->clear();
         break;
     case State::Authorizing:
-        status_->setText(tr("Проверяем приглашение…"));
+        status_->setText(tr("Проверяем доступ…"));
         break;
     case State::Connecting:
         status_->setText(tr("Подключаемся к комнате «%1»…").arg(detail));

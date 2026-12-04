@@ -22,6 +22,8 @@ qt_add_executable(voysik WIN32 MACOSX_BUNDLE
     src/account_panel.h
     src/account_session.cpp
     src/account_session.h
+    src/community_session.cpp
+    src/community_session.h
     src/credential_store.cpp
     src/credential_store.h
 )
@@ -37,6 +39,7 @@ target_link_libraries(voysik PRIVATE Qt6::Widgets Qt6::Quick Qt6::QuickControls2
 qt_add_qml_module(voysik
     URI Voysik.UI
     QML_FILES
+        qml/CommunitiesWindow.qml
         qml/SignInWindow.qml
         qml/VoiceMark.qml
 )

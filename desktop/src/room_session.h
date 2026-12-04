@@ -8,6 +8,7 @@
 #include <QUrl>
 
 class QNetworkReply;
+class QJsonObject;
 
 class RoomSession final : public QObject {
     Q_OBJECT
@@ -20,6 +21,8 @@ public:
     ~RoomSession() override;
 
     void join(const QString &displayName, const QString &inviteCode);
+    quint64 beginChannelJoin();
+    void finishChannelJoin(quint64 attempt, int status, const QJsonObject &access);
     void leave();
     void setMicrophoneEnabled(bool enabled);
 
@@ -30,7 +33,8 @@ signals:
 
 private:
     void requestMicrophoneFromWorker(quint64 attempt, bool enabled);
-    void finishJoin(quint64 attempt, QNetworkReply *reply);
+    void finishGuestJoin(quint64 attempt, QNetworkReply *reply);
+    void connectWithAccess(quint64 attempt, const QJsonObject &access);
     void handleMediaEvent(quint64 attempt, MediaWorker::Event event);
     void setState(State state, const QString &detail = {});
 

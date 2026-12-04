@@ -50,8 +50,30 @@ void RoomSession::join(const QString &displayName, const QString &inviteCode) {
     };
     auto *reply = network_.post(request, QJsonDocument(data).toJson(QJsonDocument::Compact));
     reply_ = reply;
-    connect(reply, &QNetworkReply::finished, this, [this, attempt, reply] { finishJoin(attempt, reply); });
+    connect(reply, &QNetworkReply::finished, this, [this, attempt, reply] { finishGuestJoin(attempt, reply); });
     setState(State::Authorizing);
+}
+
+quint64 RoomSession::beginChannelJoin() {
+    if (state_ != State::Idle && state_ != State::Failed) {
+        return 0;
+    }
+    const auto attempt = ++attempt_;
+    setState(State::Authorizing);
+    return attempt;
+}
+
+void RoomSession::finishChannelJoin(quint64 attempt, int status, const QJsonObject &access) {
+    if (attempt != attempt_ || state_ != State::Authorizing) {
+        return;
+    }
+    if (status == 200) {
+        connectWithAccess(attempt, access);
+    } else {
+        setState(State::Failed, status == 403 || status == 404
+            ? tr("Голосовой канал недоступен. Обновите список каналов.")
+            : tr("Не удалось войти в голосовой канал. Повторите попытку."));
+    }
 }
 
 void RoomSession::leave() {
@@ -98,7 +120,7 @@ void RoomSession::requestMicrophoneFromWorker(quint64 attempt, bool enabled) {
     }, Qt::QueuedConnection);
 }
 
-void RoomSession::finishJoin(quint64 attempt, QNetworkReply *reply) {
+void RoomSession::finishGuestJoin(quint64 attempt, QNetworkReply *reply) {
     reply->deleteLater();
     if (reply_ == reply) {
         reply_.clear();
@@ -113,10 +135,13 @@ void RoomSession::finishJoin(quint64 attempt, QNetworkReply *reply) {
             : tr("Не удалось получить доступ к комнате. Проверьте адрес сервера и повторите попытку."));
         return;
     }
-    const auto response = QJsonDocument::fromJson(reply->readAll()).object();
-    roomName_ = response.value(QStringLiteral("room")).toObject().value(QStringLiteral("name")).toString();
-    const auto mediaUrl = response.value(QStringLiteral("livekitUrl")).toString();
-    const auto token = response.value(QStringLiteral("accessToken")).toString();
+    connectWithAccess(attempt, QJsonDocument::fromJson(reply->readAll()).object());
+}
+
+void RoomSession::connectWithAccess(quint64 attempt, const QJsonObject &access) {
+    roomName_ = access.value(QStringLiteral("room")).toObject().value(QStringLiteral("name")).toString();
+    const auto mediaUrl = access.value(QStringLiteral("livekitUrl")).toString();
+    const auto token = access.value(QStringLiteral("accessToken")).toString();
     const QUrl endpoint(mediaUrl);
     const auto loopback = endpoint.host() == QStringLiteral("localhost") || QHostAddress(endpoint.host()).isLoopback();
     const auto allowedScheme = endpoint.scheme() == QStringLiteral("wss")
