@@ -1,0 +1,55 @@
+name: voysik-dev
+
+services:
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: voysik
+      POSTGRES_USER: voysik
+      POSTGRES_PASSWORD: local-voysik
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "voysik", "-d", "voysik"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  livekit:
+    image: livekit/livekit-server:v1.13.9
+    command: ["--config", "/etc/livekit.yaml"]
+    volumes:
+      - ./livekit.dev.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+
+  api:
+    build:
+      context: ../server
+    environment:
+      VOYSIK_LISTEN_ADDR: ":8080"
+      VOYSIK_DATABASE_URL: postgres://voysik:local-voysik@postgres:5432/voysik?sslmode=disable
+      VOYSIK_LIVEKIT_URL: ws://127.0.0.1:7880
+      VOYSIK_LIVEKIT_KEY: voysik-local
+      VOYSIK_LIVEKIT_SECRET: local-voysik-key-for-development-only
+      VOYSIK_DEV_INVITE: voysik-local
+      VOYSIK_ALLOW_REGISTRATION: "true"
+      VOYSIK_DEV_ACCOUNT_PASSWORD: voysik-local-password
+      VOYSIK_DEV_ACCOUNT_PROFILE_ID: "${VOYSIK_DEV_ACCOUNT_PROFILE_ID:-}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "/voysik", "ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-data:

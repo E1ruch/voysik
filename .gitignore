@@ -1,0 +1,7 @@
+/build/
+/.deps/
+/.idea/
+/.vscode/
+/CMakeUserPresets.json
+/.env
+.DS_Store

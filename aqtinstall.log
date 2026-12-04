@@ -1,0 +1,20 @@
+2026-12-04 12:58:54,610 - aqt.main - INFO - installer 8325075712 aqtinstall(aqt) v3.3.0 on Python 3.9.6 [CPython Clang 21.0.0 (clang-2100.4.1.1)]
+2026-12-04 12:58:54,610 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/Updates.xml.sha256
+2026-12-04 12:58:55,311 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtwebengine/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:55,558 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtwebengine/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:55,814 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtwebengine/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:56,067 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtwebengine/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:56,321 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtwebengine/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:56,570 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtpdf/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:56,819 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtpdf/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:57,068 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtpdf/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:57,324 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtpdf/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:57,744 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/extensions/qtpdf/6121/clang_64/Updates.xml.sha256
+2026-12-04 12:58:58,495 - aqt.helper - DEBUG - helper 8325075712 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.clang_64/6.12.1-0-202611180803qtdeclarative-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z.sha256
+2026-12-04 12:58:58,744 - aqt.helper - INFO - helper 8325075712 Downloading qtdeclarative...
+2026-12-04 12:58:58,745 - aqt.installer - DEBUG - installer 8325075712 Download URL: https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.clang_64/6.12.1-0-202611180803qtdeclarative-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z
+2026-12-04 12:58:58,995 - aqt.helper - DEBUG - helper 8325075712 Asked to redirect(302) to: https://mirrors.20i.com/pub/qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.clang_64/6.12.1-0-202611180803qtdeclarative-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z
+2026-12-04 12:58:58,995 - aqt.helper - INFO - helper 8325075712 Redirected: mirrors.20i.com
+2026-12-04 12:59:10,429 - aqt.installer - INFO - installer 8325075712 Finished installation of qtdeclarative-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z in 11.93553729
+2026-12-04 12:59:10,495 - aqt.main - INFO - installer 8325075712 Finished installation
+2026-12-04 12:59:10,495 - aqt.main - INFO - installer 8325075712 Time elapsed: 15.88472662 second

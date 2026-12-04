@@ -1,0 +1,56 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            preset: macos-debug
+          - os: windows-2022
+            preset: windows-debug
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jurplel/install-qt-action@v4.3.1
+        with:
+          version: "6.12.1"
+          archives: qtbase qtdeclarative
+          modules: qtmultimedia
+          cache: true
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+
+  api:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: docker compose -f ../infra/compose.yaml config --quiet
+      - run: docker compose -f ../infra/compose.yaml up --build --wait --wait-timeout 120
+      - run: |
+          curl --fail --silent --show-error http://127.0.0.1:8080/readyz
+          curl --fail --silent --show-error http://127.0.0.1:7880
+          curl --fail --silent --show-error http://127.0.0.1:8080/v1/voice/join \
+            --json '{"inviteCode":"voysik-local","displayName":"CI"}' \
+            | jq --exit-status '.room.id == "voice-dev" and (.accessToken | length > 0)'
+      - run: python3 ../infra/profile_smoke.py
+      - if: failure()
+        run: docker compose -f ../infra/compose.yaml logs --tail 80
+      - if: always()
+        run: docker compose -f ../infra/compose.yaml down
