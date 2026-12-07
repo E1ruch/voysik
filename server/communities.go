@@ -40,6 +40,8 @@ func (s communityServer) register(mux *http.ServeMux, accounts *accountServer) {
 	auth("GET /v1/communities/{communityID}/channels", s.listChannels)
 	auth("PATCH /v1/communities/{communityID}/channels/{channelID}", s.renameChannel)
 	auth("DELETE /v1/communities/{communityID}/channels/{channelID}", s.deleteChannel)
+	auth("GET /v1/channels/{channelID}/messages", s.listMessages)
+	auth("POST /v1/channels/{channelID}/messages", s.createMessage)
 	auth("POST /v1/channels/{channelID}/voice/join", s.joinVoiceChannel)
 }
 

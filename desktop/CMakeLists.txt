@@ -22,6 +22,8 @@ qt_add_executable(voysik WIN32 MACOSX_BUNDLE
     src/account_panel.h
     src/account_session.cpp
     src/account_session.h
+    src/chat_session.cpp
+    src/chat_session.h
     src/community_session.cpp
     src/community_session.h
     src/credential_store.cpp

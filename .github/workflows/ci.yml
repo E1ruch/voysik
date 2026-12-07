@@ -51,6 +51,7 @@ jobs:
             | jq --exit-status '.room.id == "voice-dev" and (.accessToken | length > 0)'
       - run: python3 ../infra/profile_smoke.py
       - run: python3 ../infra/community_smoke.py
+      - run: python3 ../infra/chat_smoke.py
       - if: failure()
         run: docker compose -f ../infra/compose.yaml logs --tail 80
       - if: always()

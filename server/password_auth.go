@@ -52,7 +52,11 @@ func validNewPassword(value string) bool {
 }
 
 func decodeBody(w http.ResponseWriter, r *http.Request, target any) bool {
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	return decodeBodyWithLimit(w, r, target, 4096)
+}
+
+func decodeBodyWithLimit(w http.ResponseWriter, r *http.Request, target any, limit int64) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	decoder.DisallowUnknownFields()
 	return decoder.Decode(target) == nil && decoder.Decode(new(any)) == io.EOF
 }

@@ -1,5 +1,6 @@
 #include "account_panel.h"
 #include "account_session.h"
+#include "chat_session.h"
 #include "community_session.h"
 #include "main_window.h"
 
@@ -66,6 +67,7 @@ int main(int argc, char **argv) {
 
     AccountSession account(apiUrl);
     CommunitySession communities(account, session);
+    ChatSession chat(account, communities);
     QObject::connect(&account, &AccountSession::signedOut, &session, &RoomSession::leave);
     QTabWidget tools;
     tools.setWindowFlag(Qt::Tool);
@@ -87,6 +89,7 @@ int main(int argc, char **argv) {
     QQmlApplicationEngine workspaceEngine;
     workspaceEngine.setInitialProperties({
         {QStringLiteral("communities"), QVariant::fromValue(&communities)},
+        {QStringLiteral("chat"), QVariant::fromValue(&chat)},
         {QStringLiteral("openProfile"), QVariant::fromValue(&openProfile)},
         {QStringLiteral("openVoiceTest"), QVariant::fromValue(&openVoiceTest)},
     });
