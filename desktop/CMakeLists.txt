@@ -41,11 +41,17 @@ target_link_libraries(voysik PRIVATE Qt6::Widgets Qt6::Quick Qt6::QuickControls2
 qt_add_qml_module(voysik
     URI Voysik.UI
     QML_FILES
+        qml/CommunityAvatar.qml
         qml/CommunitiesWindow.qml
         qml/IconButton.qml
         qml/IconGlyph.qml
+        qml/ModalDialog.qml
+        qml/ServerDialog.qml
         qml/SignInWindow.qml
+        qml/Theme.js
         qml/VoiceMark.qml
+    RESOURCES
+        qml/assets/community-planet.png
 )
 
 if(APPLE)

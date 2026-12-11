@@ -1,13 +1,15 @@
 import QtQuick
+import "Theme.js" as Theme
 
 Canvas {
     id: glyph
 
     required property string name
-    property color ink: "#a9bed1"
+    property color ink: Theme.icon
 
     implicitWidth: 20
     implicitHeight: 20
+    antialiasing: true
     Accessible.ignored: true
 
     onNameChanged: requestPaint()
@@ -18,7 +20,7 @@ Canvas {
         ctx.clearRect(0, 0, width, height)
         ctx.scale(width / 24, height / 24)
         ctx.strokeStyle = ink
-        ctx.lineWidth = 1.65
+        ctx.lineWidth = 1.28
         ctx.lineCap = "round"
         ctx.lineJoin = "round"
 
@@ -106,6 +108,10 @@ Canvas {
             break
         case "back":
             line([14.5, 5.5, 8, 12, 14.5, 18.5])
+            break
+        case "close":
+            line([6, 6, 18, 18])
+            line([18, 6, 6, 18])
             break
         case "history":
             line([5.5, 11, 12, 4.5, 18.5, 11])

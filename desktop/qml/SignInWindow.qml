@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic as Basic
 import QtQuick.Shapes
+import "Theme.js" as Theme
 
 Window {
     id: root
@@ -11,11 +12,14 @@ Window {
     minimumWidth: 440
     minimumHeight: 550
     title: "Voysik"
-    color: "#17212b"
+    color: Theme.panel
+    palette.toolTipBase: Theme.panel
+    palette.toolTipText: Theme.foreground
+    palette.dark: Theme.outline
 
-    readonly property color foreground: "#f3f8fc"
-    readonly property color secondary: "#a9bed1"
-    readonly property color accent: "#6ab4f4"
+    readonly property color foreground: Theme.foreground
+    readonly property color secondary: Theme.secondary
+    readonly property color accent: Theme.accent
     readonly property bool compact: width < 755
     property bool registering: false
     property bool showingPassword: false
@@ -52,16 +56,16 @@ Window {
         hoverEnabled: true
         font.pixelSize: 15
         color: root.foreground
-        placeholderTextColor: "#8ea2b5"
-        selectionColor: "#335d80"
-        selectedTextColor: "#ffffff"
+        placeholderTextColor: Theme.secondary
+        selectionColor: Theme.selection
+        selectedTextColor: Theme.foreground
         background: Rectangle {
             radius: 11
-            color: field.activeFocus ? "#223448" : "#1d2b39"
-            border.width: field.activeFocus ? 2 : 1
-            border.color: field.activeFocus ? root.accent : field.hovered ? "#54718a" : "#34485b"
-            Behavior on color { ColorAnimation { duration: 130 } }
-            Behavior on border.color { ColorAnimation { duration: 130 } }
+            color: field.activeFocus ? Theme.hover : Theme.surface
+            border.width: 1
+            border.color: field.activeFocus ? root.accent : field.hovered ? Theme.secondary : Theme.outline
+            Behavior on color { ColorAnimation { duration: Theme.quickMotion } }
+            Behavior on border.color { ColorAnimation { duration: Theme.quickMotion } }
         }
     }
 
@@ -76,16 +80,16 @@ Window {
         contentItem: Text {
             text: quiet.text
             font: quiet.font
-            color: quiet.enabled ? root.accent : "#75899b"
+            color: quiet.enabled ? root.accent : Theme.mutedIcon
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
             radius: 8
-            color: quiet.down ? "#29455f" : quiet.hovered ? "#20364b" : "transparent"
+            color: quiet.down ? Theme.pressed : quiet.hovered ? Theme.hover : "transparent"
             border.width: quiet.visualFocus ? 1 : 0
             border.color: root.accent
-            Behavior on color { ColorAnimation { duration: 130 } }
+            Behavior on color { ColorAnimation { duration: Theme.quickMotion } }
         }
     }
 
@@ -102,11 +106,11 @@ Window {
             radius: 22
             clip: true
             border.width: 1
-            border.color: "#34516b"
+            border.color: Theme.outline
             gradient: Gradient {
-                GradientStop { position: 0; color: "#20374e" }
-                GradientStop { position: 0.62; color: "#192b3e" }
-                GradientStop { position: 1; color: "#151f2c" }
+                GradientStop { position: 0; color: Theme.surface }
+                GradientStop { position: 0.62; color: Theme.panel }
+                GradientStop { position: 1; color: Theme.background }
             }
 
             Shape {
@@ -120,8 +124,8 @@ Window {
                         focalX: centerX
                         focalY: centerY
                         centerRadius: 225
-                        GradientStop { position: 0; color: "#367bb7" }
-                        GradientStop { position: 0.56; color: "#244a6e" }
+                        GradientStop { position: 0; color: Theme.selection }
+                        GradientStop { position: 0.56; color: Theme.surface }
                         GradientStop { position: 1; color: "transparent" }
                     }
                     startX: 0
@@ -162,7 +166,7 @@ Window {
                         anchors.centerIn: parent
                         color: "transparent"
                         border.width: 1
-                        border.color: "#566991b5"
+                        border.color: "#335886aa"
                     }
                 }
                 Rectangle {
@@ -173,7 +177,7 @@ Window {
                     rotation: -32
                     color: "transparent"
                     border.width: 1
-                    border.color: "#b567a5d9"
+                    border.color: "#705a8dbc"
                 }
                 Rectangle {
                     width: 6
@@ -181,7 +185,7 @@ Window {
                     x: 293
                     y: 72
                     radius: 3
-                    color: "#d0eaff"
+                    color: Theme.secondary
                 }
                 Rectangle {
                     width: 5
@@ -189,13 +193,13 @@ Window {
                     x: 46
                     y: 189
                     radius: 3
-                    color: "#78bffe"
+                    color: Theme.accent
                 }
                 VoiceMark {
                     width: 120
                     height: 120
                     anchors.centerIn: parent
-                    face: "#b9e1ff"
+                    face: Theme.action
                     rotation: -9
                 }
             }
@@ -313,7 +317,7 @@ Window {
                         wrapMode: Text.WordWrap
                         text: root.account.status
                         Accessible.name: text
-                        color: "#ffb8c5"
+                        color: Theme.danger
                         font.pixelSize: 13
                     }
                 }
@@ -332,17 +336,17 @@ Window {
                     contentItem: Text {
                         text: primary.text
                         font: primary.font
-                        color: primary.enabled ? "#0e2234" : "#bed0e0"
+                        color: primary.enabled ? Theme.onAction : Theme.secondary
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                     background: Rectangle {
                         radius: 11
-                        color: !primary.enabled ? "#304659" : primary.down ? "#57a1dd"
-                            : primary.hovered ? "#90cdff" : root.accent
-                        border.width: primary.visualFocus ? 2 : 0
-                        border.color: "#ffffff"
-                        Behavior on color { ColorAnimation { duration: 130 } }
+                        color: !primary.enabled ? Theme.hover : primary.down ? Theme.actionPressed
+                            : primary.hovered ? Theme.actionHover : Theme.action
+                        border.width: primary.visualFocus ? 1 : 0
+                        border.color: Theme.foreground
+                        Behavior on color { ColorAnimation { duration: Theme.quickMotion } }
                     }
                     onClicked: root.submit()
                 }

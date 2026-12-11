@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import QtQuick.Controls.Basic as Basic
+import "Theme.js" as Theme
 
 Window {
     id: root
@@ -15,17 +16,15 @@ Window {
     property bool compactChannelOpen: false
     property bool reduceMotion: false
 
-    readonly property color foreground: "#edf5fb"
-    readonly property color secondary: "#a9bed1"
-    readonly property color accent: "#6ab4f4"
-    readonly property color outline: "#2b3c4c"
-    readonly property color danger: "#ff9ba9"
-    readonly property color surface: "#1d2b39"
-    readonly property color railSurface: "#101922"
-    readonly property color navigationSurface: "#17212b"
-    readonly property color conversationSurface: "#131e29"
-    readonly property color selectedSurface: "#263d53"
-    readonly property color outgoingSurface: "#24445e"
+    readonly property color foreground: Theme.foreground
+    readonly property color secondary: Theme.secondary
+    readonly property color accent: Theme.accent
+    readonly property color outline: Theme.outline
+    readonly property color danger: Theme.danger
+    readonly property color surface: Theme.surface
+    readonly property color navigationSurface: Theme.panel
+    readonly property color conversationSurface: Theme.background
+    readonly property color selectedSurface: Theme.selection
     readonly property bool compact: width < 750
     readonly property bool textChannel: communities.channelType === "text"
     readonly property bool voiceChannel: communities.channelType === "voice"
@@ -36,6 +35,12 @@ Window {
     minimumWidth: 460
     minimumHeight: 535
     color: conversationSurface
+    palette.highlight: Theme.selection
+    palette.highlightedText: Theme.foreground
+    palette.toolTipBase: Theme.panel
+    palette.toolTipText: Theme.foreground
+    palette.mid: Theme.icon
+    palette.dark: Theme.outline
 
     function openChannel(channelId) {
         const openingPane = compact && !compactChannelOpen
@@ -71,8 +76,9 @@ Window {
             if (compact && compactChannelOpen)
                 backToChannels.forceActiveFocus()
             else
-                newCommunity.forceActiveFocus()
+                serverActions.forceActiveFocus()
         } else {
+            serverDialog.close()
             editor.close()
             compactChannelOpen = false
         }
@@ -82,6 +88,7 @@ Window {
         if (reduceMotion) {
             paneReveal.stop()
             paneBody.opacity = 1
+            paneShift.x = 0
         }
     }
 
@@ -96,7 +103,7 @@ Window {
     component ActionIcon: IconButton {
         reduceMotion: root.reduceMotion
         accent: root.accent
-        ink: root.secondary
+        ink: Theme.icon
     }
 
     component AppButton: Basic.Button {
@@ -113,19 +120,19 @@ Window {
             text: button.text
             textFormat: Text.PlainText
             font: button.font
-            color: !button.enabled ? root.secondary : button.primary ? "#102437" : root.foreground
+            color: !button.enabled ? root.secondary : button.primary ? Theme.onAction : root.foreground
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
             radius: 8
-            color: button.primary && button.enabled ? (button.down ? "#4c98d9" : button.hovered ? "#8fcbfc" : root.accent)
-                : button.down ? "#344d63" : button.hovered ? root.selectedSurface : root.surface
-            border.width: button.visualFocus ? 2 : 1
+            color: button.primary && button.enabled ? (button.down ? Theme.actionPressed : button.hovered ? Theme.actionHover : Theme.action)
+                : button.down ? Theme.pressed : button.hovered ? Theme.hover : root.surface
+            border.width: 1
             border.color: button.visualFocus ? root.accent : button.primary && button.enabled ? "transparent" : root.outline
             Behavior on color {
                 enabled: !root.reduceMotion
-                ColorAnimation { duration: 130 }
+                ColorAnimation { duration: Theme.quickMotion }
             }
         }
     }
@@ -151,144 +158,221 @@ Window {
 
         Rectangle {
             id: rail
-            Layout.preferredWidth: 65
+
+            readonly property int avatarSize: root.compact ? 53 : 64
+
+            Layout.preferredWidth: root.compact ? 70 : 84
             Layout.fillHeight: true
-            color: root.railSurface
+            Layout.margins: root.compact ? 6 : 8
+            Layout.topMargin: 12
+            Layout.bottomMargin: 12
+            radius: root.compact ? 21 : 26
+            color: root.navigationSurface
+            border.color: root.outline
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.topMargin: 13
-                anchors.bottomMargin: 13
-                spacing: 7
+                anchors.topMargin: root.compact ? 13 : 17
+                anchors.bottomMargin: 8
+                spacing: root.compact ? 10 : 14
 
-                VoiceMark {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 34
-                    Layout.preferredHeight: 34
-                    Accessible.role: Accessible.Graphic
-                    Accessible.name: "Voysik"
-                }
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 25
-                    Layout.preferredHeight: 1
-                    Layout.topMargin: 5
-                    Layout.bottomMargin: 4
-                    color: root.outline
-                }
-                ListView {
-                    id: communityList
-                    objectName: "communityList"
+                Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(contentHeight, Math.max(0, rail.height - 246))
-                    visible: count > 0
-                    clip: true
-                    spacing: 4
-                    reuseItems: true
-                    model: root.communities.communities
-                    Accessible.role: Accessible.List
-                    Accessible.name: qsTr("Сообщества")
+                    Layout.preferredHeight: brandMark.height + brandCaption.implicitHeight + 5
 
-                    delegate: Basic.ItemDelegate {
-                        id: communityTile
+                    VoiceMark {
+                        id: brandMark
+                        width: root.compact ? 43 : 51
+                        height: width
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        faceRadius: width / 2
+                        face: Theme.action
+                        ink: Theme.foreground
+                        Accessible.ignored: true
+                    }
 
-                        required property string itemId
-                        required property string itemName
-                        required property string itemKind
-                        readonly property string roleName: itemKind === "owner" ? qsTr("Владелец")
-                            : itemKind === "admin" ? qsTr("Администратор") : qsTr("Участник")
+                    Text {
+                        id: brandCaption
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: brandMark.bottom
+                        anchors.topMargin: 5
+                        text: "Voysik"
+                        color: root.foreground
+                        font.pixelSize: root.compact ? 14 : 16
+                        font.weight: Font.Bold
+                    }
+                }
 
-                        width: communityList.width
-                        height: 42
-                        padding: 0
-                        hoverEnabled: true
-                        text: itemName
-                        highlighted: root.communities.communityId === itemId
-                        Accessible.name: qsTr("%1, %2").arg(itemName).arg(roleName)
-                        Controls.ToolTip.text: itemName
-                        Controls.ToolTip.visible: hovered
-                        Controls.ToolTip.delay: 450
+                Item {
+                    id: serverPicker
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
 
-                        onClicked: {
-                            root.communities.selectCommunity(itemId)
-                            if (root.compact)
-                                root.closeChannelPane()
-                        }
+                    ListView {
+                        id: communityList
+                        objectName: "communityList"
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: Math.min(contentHeight,
+                            Math.max(0, serverPicker.height - serverActions.height - communityList.spacing))
+                        clip: true
+                        spacing: root.compact ? 8 : 10
+                        reuseItems: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: root.communities.communities
+                        Accessible.role: Accessible.List
+                        Accessible.name: qsTr("Серверы")
+                        Basic.ScrollBar.vertical: Basic.ScrollBar {}
 
-                        background: Item {
-                            Rectangle {
-                                width: 3
-                                height: communityTile.highlighted ? 22 : communityTile.hovered ? 10 : 0
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                radius: 2
-                                color: root.accent
-                                Behavior on height {
-                                    enabled: !root.reduceMotion
-                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        delegate: Basic.ItemDelegate {
+                            id: communityTile
+
+                            required property string itemId
+                            required property string itemName
+                            required property string itemKind
+                            readonly property string roleName: itemKind === "owner" ? qsTr("Владелец")
+                                : itemKind === "admin" ? qsTr("Администратор") : qsTr("Участник")
+
+                            objectName: "serverTile"
+                            width: communityList.width
+                            height: rail.avatarSize + 8
+                            padding: 0
+                            hoverEnabled: true
+                            focusPolicy: Qt.StrongFocus
+                            text: itemName
+                            highlighted: root.communities.communityId === itemId
+                            Accessible.name: qsTr("%1, %2").arg(itemName).arg(roleName)
+                            Accessible.selected: highlighted
+                            Controls.ToolTip.text: itemName
+                            Controls.ToolTip.visible: hovered
+                            Controls.ToolTip.delay: 450
+
+                            onClicked: {
+                                root.communities.selectCommunity(itemId)
+                                if (root.compact)
+                                    root.closeChannelPane()
+                            }
+
+                            background: null
+                            contentItem: Item {
+                                CommunityAvatar {
+                                    anchors.centerIn: parent
+                                    width: rail.avatarSize
+                                    height: width
+                                    opacity: communityTile.highlighted || communityTile.hovered ? 1 : 0.84
+                                    scale: root.reduceMotion || !communityTile.down ? 1 : 0.96
+
+                                    Behavior on opacity {
+                                        enabled: !root.reduceMotion
+                                        OpacityAnimator { duration: Theme.quickMotion; easing.type: Easing.OutQuad }
+                                    }
+
+                                    Behavior on scale {
+                                        enabled: !root.reduceMotion
+                                        ScaleAnimator { duration: Theme.quickMotion; easing.type: Easing.OutCubic }
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.bottom: parent.bottom
+                                        anchors.bottomMargin: 3
+                                        visible: communityList.count > 1
+                                        text: communityTile.itemName.trim().split(/\s+/, 2)
+                                            .map(word => Array.from(word)[0] || "").join("").toLocaleUpperCase()
+                                        color: root.foreground
+                                        font.pixelSize: 10
+                                        font.weight: Font.Bold
+                                        style: Text.Outline
+                                        styleColor: "#11132f"
+                                        Accessible.ignored: true
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: rail.avatarSize + 6
+                                    height: width
+                                    anchors.centerIn: parent
+                                    radius: width / 2
+                                    color: "transparent"
+                                    border.width: communityTile.visualFocus ? 2 : 1
+                                    border.color: communityTile.highlighted ? Theme.accent
+                                        : communityTile.visualFocus ? root.foreground
+                                        : communityTile.hovered ? Theme.secondary : "transparent"
+
+                                    Behavior on border.color {
+                                        enabled: !root.reduceMotion
+                                        ColorAnimation { duration: Theme.quickMotion }
+                                    }
                                 }
                             }
-                            Rectangle {
-                                width: 38
-                                height: 38
+                        }
+                    }
+
+                    ActionIcon {
+                        id: serverActions
+                        objectName: "serverActionsButton"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: communityList.bottom
+                        anchors.topMargin: communityList.count > 0 ? communityList.spacing : 0
+                        hitSize: root.compact ? 47 : 54
+                        glyph: "add"
+                        text: qsTr("Добавить сервер")
+                        enabled: !root.communities.actionBusy
+                        onClicked: serverDialog.open()
+
+                        background: Rectangle {
+                            radius: width / 2
+                            color: serverActions.down ? Theme.pressed
+                                : serverActions.hovered || serverDialog.visible ? Theme.hover : Theme.panel
+                            border.width: 1
+                            border.color: serverActions.visualFocus ? root.accent : Theme.outline
+
+                            Behavior on color {
+                                enabled: !root.reduceMotion
+                                ColorAnimation { duration: Theme.quickMotion }
+                            }
+                        }
+
+                        contentItem: Item {
+                            IconGlyph {
                                 anchors.centerIn: parent
-                                radius: communityTile.highlighted ? 11 : 13
-                                color: communityTile.highlighted ? root.selectedSurface
-                                    : communityTile.hovered ? "#223448" : root.navigationSurface
-                                border.width: communityTile.visualFocus ? 2 : 1
-                                border.color: communityTile.visualFocus ? root.accent
-                                    : communityTile.highlighted ? "#426484" : root.outline
-                                Behavior on color {
+                                width: 23
+                                height: width
+                                name: serverActions.glyph
+                                ink: serverActions.enabled ? Theme.accent : Theme.mutedIcon
+                                scale: root.reduceMotion || !serverActions.down ? 1 : 0.94
+
+                                Behavior on scale {
                                     enabled: !root.reduceMotion
-                                    ColorAnimation { duration: 130 }
+                                    ScaleAnimator { duration: Theme.quickMotion; easing.type: Easing.OutCubic }
                                 }
                             }
-                        }
-                        contentItem: Text {
-                            text: communityTile.itemName.trim().split(/\s+/, 2)
-                                .map(word => Array.from(word)[0] || "").join("").toLocaleUpperCase()
-                            color: communityTile.highlighted ? root.accent : root.foreground
-                            font.pixelSize: 16
-                            font.weight: Font.DemiBold
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
                         }
                     }
                 }
-                ActionIcon {
-                    id: newCommunity
-                    objectName: "newCommunityButton"
+
+                RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    glyph: "add"
-                    ink: root.accent
-                    text: qsTr("Создать сообщество")
-                    enabled: !root.communities.actionBusy
-                    onClicked: root.openAction("community")
-                }
-                ActionIcon {
-                    objectName: "acceptInviteButton"
-                    Layout.alignment: Qt.AlignHCenter
-                    glyph: "link"
-                    text: qsTr("Ввести приглашение")
-                    enabled: !root.communities.actionBusy
-                    onClicked: root.openAction("accept")
-                }
-                Item { Layout.fillHeight: true }
-                ActionIcon {
-                    id: settingsButton
-                    objectName: "motionSettingsButton"
-                    Layout.alignment: Qt.AlignHCenter
-                    glyph: "settings"
-                    text: qsTr("Настройки")
-                    onClicked: settingsMenu.popup(settingsButton, width + 10, -settingsMenu.implicitHeight + height)
-                }
-                ActionIcon {
-                    objectName: "profileButton"
-                    Layout.alignment: Qt.AlignHCenter
-                    glyph: "profile"
-                    text: qsTr("Мой профиль")
-                    ink: root.accent
-                    onClicked: root.openProfile.trigger()
+                    spacing: 0
+
+                    ActionIcon {
+                        id: settingsButton
+                        objectName: "motionSettingsButton"
+                        hitSize: 30
+                        glyph: "settings"
+                        text: qsTr("Настройки")
+                        onClicked: settingsMenu.popup(settingsButton, rail.width - x, height - settingsMenu.implicitHeight)
+                    }
+
+                    ActionIcon {
+                        objectName: "profileButton"
+                        hitSize: 30
+                        glyph: "profile"
+                        text: qsTr("Мой профиль")
+                        ink: root.accent
+                        onClicked: root.openProfile.trigger()
+                    }
                 }
             }
         }
@@ -320,7 +404,7 @@ Window {
                             Layout.leftMargin: 16
                             Layout.rightMargin: 12
                             verticalAlignment: Text.AlignVCenter
-                            text: root.communities.communityName || qsTr("Сообщества")
+                            text: root.communities.communityName || qsTr("Серверы")
                         }
                         Rectangle {
                             Layout.fillWidth: true
@@ -398,12 +482,12 @@ Window {
                                     background: Rectangle {
                                         radius: 8
                                         color: channelTile.highlighted ? root.selectedSurface
-                                            : channelTile.hovered ? root.surface : "transparent"
-                                        border.width: channelTile.visualFocus ? 2 : 0
+                                            : channelTile.hovered ? Theme.hover : "transparent"
+                                        border.width: channelTile.visualFocus ? 1 : 0
                                         border.color: root.accent
                                         Behavior on color {
                                             enabled: !root.reduceMotion
-                                            ColorAnimation { duration: 130 }
+                                            ColorAnimation { duration: Theme.quickMotion }
                                         }
                                     }
                                     contentItem: RowLayout {
@@ -412,7 +496,7 @@ Window {
                                             Layout.preferredWidth: 17
                                             Layout.preferredHeight: 17
                                             name: channelTile.itemKind
-                                            ink: channelTile.highlighted ? root.accent : root.secondary
+                                            ink: channelTile.highlighted ? root.accent : Theme.icon
                                         }
                                         Text {
                                             Layout.fillWidth: true
@@ -431,8 +515,8 @@ Window {
                                 anchors.right: parent.right
                                 anchors.margins: 9
                                 visible: channelList.count === 0 && (root.compact || root.communities.communityId.length > 0)
-                                text: root.communities.communitiesLoading ? qsTr("Загружаем сообщества…")
-                                    : !root.communities.communityId.length ? qsTr("Создайте сообщество или введите приглашение.")
+                                text: root.communities.communitiesLoading ? qsTr("Загружаем серверы…")
+                                    : !root.communities.communityId.length ? qsTr("Добавьте сервер через «+».")
                                     : root.communities.channelsLoading ? qsTr("Загружаем каналы…") : qsTr("Каналов пока нет.")
                             }
                         }
@@ -513,13 +597,27 @@ Window {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
 
-                        OpacityAnimator {
+                        transform: Translate { id: paneShift }
+
+                        ParallelAnimation {
                             id: paneReveal
-                            target: paneBody
-                            from: 0.6
-                            to: 1
-                            duration: 160
-                            easing.type: Easing.OutCubic
+
+                            OpacityAnimator {
+                                target: paneBody
+                                from: 0.86
+                                to: 1
+                                duration: Theme.pageMotion
+                                easing.type: Easing.OutCubic
+                            }
+
+                            NumberAnimation {
+                                target: paneShift
+                                property: "x"
+                                from: root.compact ? 8 : 4
+                                to: 0
+                                duration: Theme.pageMotion
+                                easing.type: Easing.OutCubic
+                            }
                         }
                         ColumnLayout {
                             anchors.fill: parent
@@ -626,7 +724,7 @@ Window {
                                                 600, parent.width * 0.8)
                                             height: bubbleContents.implicitHeight + 20
                                             radius: 11
-                                            color: message.ownMessage ? root.outgoingSurface : root.surface
+                                            color: message.ownMessage ? Theme.selection : root.surface
 
                                             ColumnLayout {
                                                 id: bubbleContents
@@ -645,14 +743,15 @@ Window {
                                                         text: message.ownMessage ? qsTr("Вы") : message.authorName
                                                         textFormat: Text.PlainText
                                                         elide: Text.ElideRight
-                                                        color: root.accent
+                                                        color: message.ownMessage ? root.foreground : root.accent
                                                         font.pixelSize: 12
                                                         font.weight: Font.DemiBold
                                                     }
                                                     Text {
                                                         text: message.createdAt
                                                         textFormat: Text.PlainText
-                                                        color: root.secondary
+                                                        color: message.ownMessage ? root.foreground : root.secondary
+                                                        opacity: message.ownMessage ? 0.8 : 1
                                                         font.pixelSize: 11
                                                     }
                                                 }
@@ -674,7 +773,7 @@ Window {
                                     anchors.fill: parent
                                     anchors.margins: 1
                                     color: "transparent"
-                                    border.color: "#426484"
+                                    border.color: Theme.selection
                                     border.width: 1
                                     visible: messageList.activeFocus
                                 }
@@ -736,7 +835,7 @@ Window {
                                         Layout.preferredHeight: composerRow.implicitHeight + 8
                                         radius: 11
                                         color: root.surface
-                                        border.color: composer.activeFocus ? root.accent : root.outline
+                                        border.color: composer.activeFocus ? Theme.accent : root.outline
 
                                         RowLayout {
                                             id: composerRow
@@ -817,9 +916,9 @@ Window {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
                                 visible: !root.voiceChannel
-                                text: root.communities.communitiesLoading ? qsTr("Загружаем сообщества…")
+                                text: root.communities.communitiesLoading ? qsTr("Загружаем серверы…")
                                     : root.communities.communityId.length ? qsTr("Выберите канал")
-                                    : qsTr("Создайте сообщество или введите приглашение")
+                                    : qsTr("Добавьте сервер через «+»")
                             }
                             AppButton {
                                 objectName: "joinVoiceButton"
@@ -920,6 +1019,13 @@ Window {
         }
     }
 
+    ServerDialog {
+        id: serverDialog
+        parent: Controls.Overlay.overlay
+        communities: root.communities
+        reduceMotion: root.reduceMotion
+    }
+
     Basic.Menu {
         id: settingsMenu
         popupType: Controls.Popup.Item
@@ -940,7 +1046,7 @@ Window {
         SettingsItem {
             objectName: "reloadCommunitiesButton"
             enabled: !root.communities.communitiesLoading && !root.communities.actionBusy
-            text: qsTr("Обновить сообщества и каналы")
+            text: qsTr("Обновить серверы и каналы")
             onTriggered: root.communities.reload()
         }
         SettingsItem {
@@ -952,10 +1058,10 @@ Window {
         }
     }
 
-    Basic.Dialog {
+    ModalDialog {
         id: editor
         objectName: "communityActionDialog"
-        property string action: "community"
+        property string action: "channel"
         property string type: "text"
         property string code: ""
         property bool copied: false
@@ -964,8 +1070,6 @@ Window {
             if (!confirm.enabled)
                 return
             switch (action) {
-            case "community": root.communities.createCommunity(entry.text); break
-            case "accept": root.communities.acceptInvite(entry.text); break
             case "channel": root.communities.createChannel(entry.text, type); break
             case "invite":
                 if (code.length) {
@@ -982,7 +1086,7 @@ Window {
         anchors.centerIn: parent
         width: Math.min(390, parent.width - 32)
         padding: 18
-        modal: true
+        reduceMotion: root.reduceMotion
         closePolicy: root.communities.actionBusy ? Controls.Popup.NoAutoClose : Controls.Popup.CloseOnEscape
         onOpened: {
             if (action === "invite")
@@ -997,6 +1101,7 @@ Window {
 
         Connections {
             target: root.communities
+            enabled: editor.visible
             function onActionSucceeded() {
                 if (editor.action !== "invite")
                     editor.close()
@@ -1004,27 +1109,21 @@ Window {
             function onInviteCreated(code) { editor.code = code }
         }
 
-        background: Rectangle {
-            radius: 12
-            color: root.surface
-            border.color: root.outline
-        }
-
         contentItem: ColumnLayout {
             spacing: 13
             Text {
                 Layout.fillWidth: true
-                text: editor.action === "community" ? qsTr("Создать сообщество")
-                    : editor.action === "channel" ? qsTr("Создать канал")
-                    : editor.action === "accept" ? qsTr("Ввести приглашение") : qsTr("Пригласить игрока")
+                text: editor.action === "channel" ? qsTr("Создать канал") : qsTr("Пригласить игрока")
                 color: root.foreground
                 font.pixelSize: 18
                 font.weight: Font.DemiBold
             }
             BodyLabel {
                 Layout.fillWidth: true
-                visible: editor.action === "invite" && !editor.code.length
-                text: qsTr("Код действует 7 дней и позволяет присоединиться одному игроку.")
+                visible: editor.action === "channel" || !editor.code.length
+                text: editor.action === "channel"
+                    ? qsTr("Текстовый канал подойдёт для переписки, голосовой — для разговоров.")
+                    : qsTr("Код действует 7 дней и позволяет присоединиться одному игроку.")
             }
             Basic.TextField {
                 id: entry
@@ -1034,8 +1133,8 @@ Window {
                 visible: editor.action !== "invite" || editor.code.length > 0
                 enabled: !root.communities.actionBusy
                 readOnly: editor.action === "invite"
-                maximumLength: editor.action === "accept" ? 160 : 80
-                placeholderText: editor.action === "accept" ? qsTr("Код приглашения") : qsTr("Название")
+                maximumLength: readOnly ? 160 : 80
+                placeholderText: qsTr("Название")
                 Accessible.name: readOnly ? qsTr("Код приглашения") : placeholderText
                 selectByMouse: true
                 color: root.foreground
@@ -1046,7 +1145,7 @@ Window {
                     radius: 8
                     color: root.navigationSurface
                     border.color: entry.activeFocus ? root.accent : root.outline
-                    border.width: entry.activeFocus ? 2 : 1
+                    border.width: 1
                 }
                 onAccepted: editor.submit()
                 Connections {
@@ -1095,8 +1194,7 @@ Window {
                     objectName: "confirmCommunityAction"
                     primary: true
                     enabled: !root.communities.actionBusy && (editor.action === "invite" || entry.text.trim().length > 0)
-                    text: editor.action === "accept" ? qsTr("Присоединиться")
-                        : editor.action !== "invite" ? qsTr("Создать")
+                    text: editor.action !== "invite" ? qsTr("Создать")
                         : editor.copied ? qsTr("Скопировано")
                         : editor.code.length ? qsTr("Скопировать код") : qsTr("Создать код")
                     onClicked: editor.submit()

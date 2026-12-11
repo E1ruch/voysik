@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Controls.Basic as Basic
+import "Theme.js" as Theme
 
 Basic.Button {
     id: button
@@ -9,8 +10,8 @@ Basic.Button {
     property bool reduceMotion: false
     property bool busy: false
     property bool filled: false
-    property color ink: "#a9bed1"
-    property color accent: "#6ab4f4"
+    property color ink: Theme.icon
+    property color accent: Theme.accent
     property int hitSize: 34
 
     implicitWidth: hitSize
@@ -25,14 +26,14 @@ Basic.Button {
 
     background: Rectangle {
         radius: 8
-        color: button.filled && button.enabled ? (button.down ? "#4c98d9" : button.hovered ? "#8fcbfc" : button.accent)
-            : button.down ? "#344d63" : button.hovered ? "#25384a" : "transparent"
-        border.width: button.visualFocus ? 2 : 0
+        color: button.filled && button.enabled ? (button.down ? Theme.actionPressed : button.hovered ? Theme.actionHover : Theme.action)
+            : button.down ? Theme.pressed : button.hovered ? Theme.hover : "transparent"
+        border.width: button.visualFocus ? 1 : 0
         border.color: button.accent
 
         Behavior on color {
             enabled: !button.reduceMotion
-            ColorAnimation { duration: 130 }
+            ColorAnimation { duration: Theme.quickMotion }
         }
     }
 
@@ -43,12 +44,12 @@ Basic.Button {
             width: 18
             height: 18
             name: button.glyph
-            ink: button.filled && button.enabled ? "#102437" : button.enabled || button.busy ? button.ink : "#607389"
-            scale: button.reduceMotion || !button.enabled ? 1 : button.down ? 0.88 : button.hovered ? 1.13 : 1
+            ink: button.filled && button.enabled ? Theme.onAction : button.enabled || button.busy ? button.ink : Theme.mutedIcon
+            scale: button.reduceMotion || !button.down ? 1 : 0.94
 
             Behavior on scale {
                 enabled: !button.reduceMotion
-                ScaleAnimator { duration: 150; easing.type: Easing.OutCubic }
+                ScaleAnimator { duration: Theme.quickMotion; easing.type: Easing.OutCubic }
             }
 
             RotationAnimator {
