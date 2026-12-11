@@ -291,13 +291,14 @@ Window {
                     inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                     enabled: !root.account.busy
                     onAccepted: root.submit()
-                    QuietButton {
+                    IconButton {
                         id: reveal
+                        objectName: "loginPasswordVisibility"
                         anchors.right: parent.right
                         anchors.rightMargin: 5
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.showingPassword ? qsTr("Скрыть") : qsTr("Показать")
-                        Accessible.name: root.showingPassword ? qsTr("Скрыть пароль") : qsTr("Показать пароль")
+                        glyph: root.showingPassword ? "hidden" : "visible"
+                        text: root.showingPassword ? qsTr("Скрыть пароль") : qsTr("Показать пароль")
                         onClicked: root.showingPassword = !root.showingPassword
                     }
                 }

@@ -15,12 +15,20 @@ jobs:
             preset: macos-debug
           - os: windows-2022
             preset: windows-debug
+            # Qt 6.11+ uses an architecture-specific repository on Windows.
+            aqt_source: git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+      - name: Select Xcode with the macOS 26 SDK
+        if: runner.os == 'macOS'
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcodebuild -version
       - uses: jurplel/install-qt-action@v4.3.1
         with:
           version: "6.12.1"
+          aqtsource: ${{ matrix.aqt_source }}
           archives: qtbase qtdeclarative
           modules: qtmultimedia
           cache: true

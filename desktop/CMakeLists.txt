@@ -42,6 +42,8 @@ qt_add_qml_module(voysik
     URI Voysik.UI
     QML_FILES
         qml/CommunitiesWindow.qml
+        qml/IconButton.qml
+        qml/IconGlyph.qml
         qml/SignInWindow.qml
         qml/VoiceMark.qml
 )
